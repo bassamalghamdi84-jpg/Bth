@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#07080c" />
+<title>ALMOGHANI LIVE — IPTV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Outfit:wght@600;700;800;900&display=swap" />
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#07080c;font-family:"Cairo",system-ui,sans-serif;color:#e8eaf0}
+button,input,select{font:inherit}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2a2e3a;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:#3a4050}
+
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+:root{
+  --bg:#07080c;
+  --panel:#0f1117;
+  --panel-2:#151822;
+  --panel-3:#1c2030;
+  --line:#242838;
+  --line-strong:#323851;
+  --text:#e8eaf0;
+  --muted:#8b91a3;
+  --dim:#5a6070;
+  --accent:#e43a48;
+  --accent-2:#f5606d;
+  --gold:#d4a14a;
+  --gold-bright:#f1d092;
+  --electric:#5ba5e9;
+  --ok:#22c55e;
+}
+
+/* ============ Layout ============ */
+.iptv{
+  min-height:100dvh;
+  display:grid;
+  grid-template-columns:260px 1fr;
+  grid-template-rows:auto 1fr;
+  grid-template-areas:
+    "sidebar topbar"
+    "sidebar main";
+  background:var(--bg);
+  overflow-x:hidden;
+}
+
+/* ============ Sidebar ============ */
+.iptv-sidebar{
+  grid-area:sidebar;
+  background:linear-gradient(180deg,#0b0d13,#07080c);
+  border-left:1px solid var(--line);
+  padding:18px 14px;
+  display:flex;flex-direction:column;gap:14px;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.iptv-brand{
+  display:flex;align-items:center;gap:10px;
+  padding:6px 4px 14px;
+  border-bottom:1px solid var(--line);
+}
+.iptv-logo{
+  width:40px;height:40px;border-radius:12px;
+  display:grid;place-items:center;
+  font-family:"Outfit",sans-serif;font-weight:900;font-size:18px;
+  color:#100a06;
+  background:linear-gradient(135deg,var(--gold-bright),var(--gold) 55%,#a1792f);
+  box-shadow:0 6px 20px rgba(212,161,74,.28);
+}
+.iptv-brand-text{display:flex;flex-direction:column;line-height:1.1}
+.iptv-brand-text strong{
+  font-family:"Outfit",sans-serif;font-size:14px;font-weight:900;letter-spacing:.05em;
+  background:linear-gradient(180deg,#fff,#c8ccd6);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.iptv-brand-text small{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:.15em}
+
+.iptv-nav{display:flex;flex-direction:column;gap:2px}
+.iptv-nav-title{
+  font-size:10.5px;font-weight:800;color:var(--dim);
+  text-transform:uppercase;letter-spacing:.1em;
+  padding:12px 8px 6px;
+}
+.iptv-nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:10px;
+  font-size:13.5px;font-weight:700;
+  color:var(--muted);cursor:pointer;
+  transition:.15s;border:1px solid transparent;
+}
+.iptv-nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.iptv-nav-item.active{
+  background:linear-gradient(90deg,rgba(228,58,72,.15),rgba(228,58,72,.03));
+  border-color:rgba(228,58,72,.35);
+  color:var(--text);
+}
+.iptv-nav-item.active .nav-icon{color:var(--accent-2)}
+.iptv-nav-item .nav-icon{
+  width:18px;height:18px;flex:none;color:var(--muted);
+}
+.iptv-nav-item .nav-count{
+  margin-inline-start:auto;
+  font-size:11px;font-weight:800;
+  padding:1px 7px;border-radius:999px;
+  background:rgba(255,255,255,.06);
+  color:var(--muted);
+}
+.iptv-nav-item.active .nav-count{
+  background:rgba(228,58,72,.22);
+  color:var(--accent-2);
+}
+
+.iptv-footer-mini{
+  margin-top:auto;
+  padding:12px 8px;
+  border-top:1px solid var(--line);
+  font-size:11px;font-weight:600;color:var(--dim);
+  line-height:1.7;
+}
+.iptv-footer-mini strong{color:var(--gold)}
+
+/* ============ Topbar ============ */
+.iptv-topbar{
+  grid-area:topbar;
+  display:flex;align-items:center;gap:14px;
+  padding:14px 24px;
+  background:rgba(15,17,23,.85);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(16px);
+  position:sticky;top:0;z-index:20;
+  padding-top:max(14px,env(safe-area-inset-top));
+}
+.iptv-search{
+  flex:1;max-width:420px;position:relative;
+}
+.iptv-search input{
+  width:100%;height:42px;
+  padding:0 42px 0 16px;
+  border:1px solid var(--line-strong);
+  border-radius:12px;
+  background:var(--panel-2);
+  color:var(--text);
+  font-size:13.5px;outline:none;
+  transition:.18s;
+}
+.iptv-search input:focus{border-color:var(--electric);box-shadow:0 0 0 3px rgba(91,165,233,.15)}
+.iptv-search input::placeholder{color:var(--dim)}
+.iptv-search svg{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  width:16px;height:16px;color:var(--muted);pointer-events:none;
+}
+
+.iptv-top-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.iptv-live-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 12px;border-radius:999px;
+  font-size:12px;font-weight:800;
+  border:1px solid rgba(228,58,72,.5);
+  background:rgba(228,58,72,.14);
+  color:var(--accent-2);
+  white-space:nowrap;
+}
+.iptv-live-tag .dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 8px var(--accent);
+  animation:livePulse 1.4s infinite;
+}
+.iptv-clock{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 12px;border-radius:999px;
+  font-family:"Outfit",monospace;font-size:12.5px;
+  font-weight:800;direction:ltr;
+  border:1px solid var(--line-strong);
+  background:var(--panel-2);
+  color:var(--text);
+}
+
+/* ============ Main ============ */
+.iptv-main{
+  grid-area:main;
+  padding:20px 24px 40px;
+  display:flex;flex-direction:column;gap:20px;
+  overflow-x:hidden;
+}
+
+/* Hero / Player */
+.iptv-hero{
+  display:grid;
+  grid-template-columns:1fr 320px;
+  gap:16px;
+  animation:fadeIn .4s ease;
+}
+.iptv-player-card{
+  border-radius:18px;
+  overflow:hidden;
+  border:1px solid var(--line-strong);
+  background:var(--panel);
+  box-shadow:0 20px 50px rgba(0,0,0,.5);
+}
+.iptv-stage{
+  position:relative;width:100%;aspect-ratio:16/9;
+  background:#000;overflow:hidden;
+}
+.iptv-stage video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;background:#000;display:none;
+}
+.iptv-stage video.show{display:block}
+.iptv-stage-idle{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:10px;padding:20px;
+  background:
+    radial-gradient(60% 70% at 50% 50%,rgba(228,58,72,.12),transparent 70%),
+    radial-gradient(50% 50% at 50% 50%,rgba(212,161,74,.08),transparent 65%),
+    #050609;
+}
+.iptv-stage-idle.hide{display:none}
+.iptv-stage-logo{
+  width:64px;height:64px;border-radius:18px;
+  display:grid;place-items:center;
+  font-family:"Outfit",sans-serif;font-weight:900;font-size:26px;
+  color:#100a06;
+  background:linear-gradient(135deg,var(--gold-bright),var(--gold) 55%,#a1792f);
+  box-shadow:0 12px 32px rgba(212,161,74,.3);
+  animation:livePulse 2.4s ease-in-out infinite;
+}
+.iptv-stage-idle h2{margin:4px 0 0;font-size:18px;font-weight:800}
+.iptv-stage-idle p{margin:0;font-size:12.5px;color:var(--muted);max-width:340px;line-height:1.7}
+
+.iptv-loader{
+  position:absolute;inset:0;z-index:3;
+  display:none;place-items:center;
+  background:rgba(5,6,9,.7);backdrop-filter:blur(4px);
+}
+.iptv-loader.show{display:grid}
+.iptv-spinner{
+  width:46px;height:46px;border-radius:50%;
+  border:3px solid rgba(241,208,146,.2);
+  border-top-color:var(--gold-bright);
+  animation:spin .9s linear infinite;
+}
+.iptv-error{
+  position:absolute;inset:0;z-index:4;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px;gap:8px;
+  background:rgba(5,6,9,.92);backdrop-filter:blur(10px);
+}
+.iptv-error.show{display:flex}
+.iptv-error svg{width:36px;height:36px;color:var(--gold-bright)}
+.iptv-error h3{margin:4px 0 0;font-size:15px;font-weight:800}
+.iptv-error p{margin:0;font-size:12.5px;color:var(--muted);max-width:340px;line-height:1.7}
+
+.iptv-stage-badges{
+  position:absolute;top:12px;right:12px;left:12px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;z-index:5;pointer-events:none;
+}
+.iptv-live-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:999px;
+  font-size:11px;font-weight:900;letter-spacing:.05em;
+  color:#fff;background:var(--accent);
+  box-shadow:0 0 14px rgba(228,58,72,.55);
+}
+.iptv-live-pill .dot{
+  width:6px;height:6px;border-radius:50%;background:#fff;
+  animation:livePulse 1.3s infinite;
+}
+.iptv-time-pill{
+  padding:5px 11px;border-radius:999px;
+  font-size:11px;font-weight:800;
+  font-family:"Outfit",monospace;direction:ltr;
+  background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);
+  color:#fff;backdrop-filter:blur(8px);
+}
+
+.iptv-player-bar{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;
+  border-top:1px solid var(--line);
+  background:var(--panel-2);
+}
+.iptv-signal{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:700;color:var(--muted);
+}
+.iptv-signal .dot{
+  width:8px;height:8px;border-radius:50%;background:var(--dim);
+}
+.iptv-signal[data-s="live"]{color:var(--text)}
+.iptv-signal[data-s="live"] .dot{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:livePulse 1.6s infinite}
+.iptv-signal[data-s="loading"] .dot{background:var(--electric);animation:livePulse 1s infinite}
+.iptv-signal[data-s="error"] .dot{background:var(--accent)}
+.iptv-quality-tag{
+  margin-inline-start:auto;
+  padding:3px 9px;border-radius:6px;
+  font-size:11px;font-weight:800;
+  background:var(--panel-3);border:1px solid var(--line-strong);
+  color:var(--gold-bright);
+}
+
+/* Now Playing Info */
+.iptv-info{
+  border-radius:18px;
+  border:1px solid var(--line-strong);
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  padding:18px;
+  display:flex;flex-direction:column;gap:14px;
+  animation:fadeIn .5s ease;
+}
+.iptv-info-head{display:flex;align-items:flex-start;gap:12px}
+.iptv-info-logo{
+  width:52px;height:52px;border-radius:14px;flex:none;
+  display:grid;place-items:center;
+  font-family:"Outfit",sans-serif;font-weight:900;font-size:20px;
+  color:#100a06;
+  background:linear-gradient(135deg,var(--gold-bright),var(--gold));
+  box-shadow:0 6px 18px rgba(212,161,74,.28);
+}
+.iptv-info-title{display:flex;flex-direction:column;min-width:0}
+.iptv-info-title strong{font-size:15px;font-weight:900;line-height:1.3}
+.iptv-info-title small{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
+
+.iptv-info-program{
+  padding:12px 14px;border-radius:12px;
+  background:var(--panel-3);
+  border:1px solid var(--line);
+}
+.iptv-info-program .label{
+  font-size:10.5px;font-weight:800;color:var(--gold);
+  letter-spacing:.08em;text-transform:uppercase;
+}
+.iptv-info-program .title{
+  font-size:13.5px;font-weight:800;margin-top:4px;
+  color:var(--text);
+}
+.iptv-info-program .desc{
+  font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.7;
+}
+.iptv-progress{
+  margin-top:10px;height:5px;border-radius:99px;
+  background:rgba(255,255,255,.08);overflow:hidden;
+}
+.iptv-progress-bar{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  box-shadow:0 0 8px rgba(228,58,72,.6);
+  transition:width .4s ease;
+  animation:grow 8s linear infinite;
+}
+@keyframes grow{from{width:20%}to{width:80%}}
+
+.iptv-info-actions{display:flex;flex-direction:column;gap:8px}
+.iptv-act-btn{
+  display:flex;align-items:center;gap:8px;
+  padding:11px 14px;border-radius:11px;
+  border:1px solid var(--line-strong);
+  background:var(--panel-3);
+  color:var(--text);
+  font-size:12.5px;font-weight:700;
+  cursor:pointer;transition:.15s;
+}
+.iptv-act-btn:hover{border-color:var(--gold);color:var(--gold-bright)}
+.iptv-act-btn svg{width:15px;height:15px;flex:none;color:var(--muted)}
+.iptv-act-btn:hover svg{color:var(--gold-bright)}
+.iptv-act-btn.primary{
+  border-color:rgba(241,208,146,.55);
+  background:linear-gradient(180deg,var(--gold-bright),var(--gold) 60%,#a1792f);
+  color:#100a06;font-weight:900;
+}
+.iptv-act-btn.primary svg{color:#100a06}
+.iptv-act-btn.primary:hover{filter:brightness(1.06);color:#100a06}
+
+/* ============ Channels area ============ */
+.iptv-section-title{
+  display:flex;align-items:center;gap:10px;
+  margin:0 0 12px;
+}
+.iptv-section-title h2{
+  margin:0;font-size:16px;font-weight:900;
+  display:flex;align-items:center;gap:8px;
+}
+.iptv-section-title h2:before{
+  content:"";width:4px;height:18px;border-radius:2px;
+  background:linear-gradient(180deg,var(--accent),var(--gold));
+}
+.iptv-section-title .count{
+  font-size:11.5px;font-weight:700;color:var(--muted);
+  padding:2px 8px;border-radius:99px;
+  background:var(--panel-3);border:1px solid var(--line);
+}
+
+.iptv-channels{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:12px;
+}
+.iptv-ch{
+  display:flex;flex-direction:column;
+  border-radius:14px;
+  border:1px solid var(--line-strong);
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  overflow:hidden;cursor:pointer;
+  transition:.18s;position:relative;
+}
+.iptv-ch:hover{
+  transform:translateY(-3px);
+  border-color:rgba(212,161,74,.5);
+  box-shadow:0 14px 32px rgba(0,0,0,.45),0 0 0 1px rgba(212,161,74,.15);
+}
+.iptv-ch.active{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--accent),0 14px 32px rgba(228,58,72,.15);
+}
+.iptv-ch.active:before{
+  content:"يُشاهد الآن";
+  position:absolute;top:10px;left:10px;z-index:3;
+  padding:3px 9px;border-radius:99px;
+  font-size:10px;font-weight:900;
+  color:#fff;background:var(--accent);
+  box-shadow:0 0 10px rgba(228,58,72,.5);
+}
+.iptv-ch-thumb{
+  position:relative;aspect-ratio:16/9;
+  background:
+    radial-gradient(circle at 50% 50%,rgba(212,161,74,.12),transparent 70%),
+    #0a0c12;
+  display:grid;place-items:center;
+  border-bottom:1px solid var(--line);
+  overflow:hidden;
+}
+.iptv-ch-thumb:after{
+  content:"";position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:22px 22px;
+  pointer-events:none;
+}
+.iptv-ch-logo{
+  position:relative;z-index:1;
+  width:52px;height:52px;border-radius:14px;
+  display:grid;place-items:center;
+  font-family:"Outfit",sans-serif;font-weight:900;font-size:20px;
+  color:#100a06;
+  background:linear-gradient(135deg,var(--gold-bright),var(--gold));
+  box-shadow:0 6px 18px rgba(212,161,74,.28);
+}
+.iptv-ch-live{
+  position:absolute;top:8px;right:8px;z-index:2;
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 8px;border-radius:99px;
+  font-size:9.5px;font-weight:900;letter-spacing:.06em;
+  color:#fff;background:rgba(228,58,72,.92);
+  backdrop-filter:blur(6px);
+}
+.iptv-ch-live .dot{
+  width:5px;height:5px;border-radius:50%;background:#fff;
+  animation:livePulse 1.3s infinite;
+}
+.iptv-ch-num{
+  position:absolute;bottom:8px;right:8px;z-index:2;
+  padding:2px 8px;border-radius:6px;
+  font-family:"Outfit",sans-serif;font-size:11px;font-weight:800;
+  color:var(--gold-bright);
+  background:rgba(0,0,0,.7);
+  border:1px solid rgba(212,161,74,.4);
+}
+.iptv-ch-meta{
+  padding:10px 12px;
+  display:flex;flex-direction:column;gap:3px;
+}
+.iptv-ch-meta strong{font-size:13px;font-weight:800}
+.iptv-ch-meta small{font-size:11px;color:var(--muted);font-weight:600}
+
+/* Empty/placeholder channel */
+.iptv-ch.placeholder{
+  opacity:.55;pointer-events:none;
+}
+.iptv-ch.placeholder .iptv-ch-logo{
+  background:var(--panel-3);color:var(--dim);
+  box-shadow:none;
+}
+
+/* ============ Mobile ============ */
+@media (max-width:1024px){
+  .iptv{grid-template-columns:1fr;grid-template-areas:"topbar" "main"}
+  .iptv-sidebar{display:none}
+  .iptv-hero{grid-template-columns:1fr}
+  .iptv-main{padding:16px 16px 32px}
+}
+@media (max-width:640px){
+  .iptv-topbar{padding:12px 14px;gap:8px;flex-wrap:wrap}
+  .iptv-search{order:2;width:100%;max-width:none;flex-basis:100%}
+  .iptv-live-tag span.txt{display:none}
+  .iptv-clock{padding:6px 10px;font-size:11px}
+  .iptv-main{padding:12px 12px 28px;gap:14px}
+  .iptv-channels{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .iptv-ch-logo{width:44px;height:44px;font-size:17px;border-radius:12px}
+  .iptv-ch-meta strong{font-size:12px}
+  .iptv-ch-meta small{font-size:10.5px}
+  .iptv-info{padding:14px}
+  .iptv-info-logo{width:46px;height:46px;font-size:18px;border-radius:12px}
+  .iptv-stage-idle h2{font-size:16px}
+  .iptv-stage-idle p{font-size:11.5px}
+  .iptv-stage-logo{width:52px;height:52px;font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<div class="iptv">
+
+  <!-- ============ Sidebar ============ -->
+  <aside class="iptv-sidebar">
+    <div class="iptv-brand">
+      <div class="iptv-logo">A</div>
+      <div class="iptv-brand-text">
+        <strong>ALMOGHANI</strong>
+        <small>LIVE</small>
+      </div>
+    </div>
+
+    <nav class="iptv-nav">
+      <div class="iptv-nav-title">الرئيسية</div>
+      <div class="iptv-nav-item active" data-cat="all">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+        <span>جميع القنوات</span>
+        <span class="nav-count" id="navAllCount">1</span>
+      </div>
+      <div class="iptv-nav-item" data-cat="fav">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>المفضلة</span>
+        <span class="nav-count" id="navFavCount">0</span>
+      </div>
+
+      <div class="iptv-nav-title">التصنيفات</div>
+      <div class="iptv-nav-item" data-cat="news">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+        <span>أخبار</span>
+      </div>
+      <div class="iptv-nav-item" data-cat="sports">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+        <span>رياضة</span>
+      </div>
+      <div class="iptv-nav-item" data-cat="movies">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>
+        <span>أفلام</span>
+      </div>
+      <div class="iptv-nav-item" data-cat="music">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>موسيقى</span>
+      </div>
+      <div class="iptv-nav-item" data-cat="kids">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>
+        <span>أطفال</span>
+      </div>
+
+      <div class="iptv-nav-title">تواصل</div>
+      <a class="iptv-nav-item" href="mailto:info@almoghani.net">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        <span>البريد</span>
+      </a>
+      <a class="iptv-nav-item" href="tel:0552525337">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>الهاتف</span>
+      </a>
+    </nav>
+
+    <div class="iptv-footer-mini">
+      <strong>ALMOGHANI LIVE</strong><br>
+‎      البث الشخصي ومشاركة الشاشة
+    </div>
+  </aside>
+
+  <!-- ============ Topbar ============ -->
+  <header class="iptv-topbar">
+    <div class="iptv-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" id="searchInput" placeholder="ابحث عن قناة…" autocomplete="off">
+    </div>
+    <div class="iptv-top-actions">
+      <span class="iptv-live-tag"><span class="dot"></span><span class="txt">مباشر</span></span>
+      <span class="iptv-clock" id="clock">--:--</span>
+    </div>
+  </header>
+
+  <!-- ============ Main ============ -->
+  <main class="iptv-main">
+
+    <!-- Hero -->
+    <section class="iptv-hero">
+      <div class="iptv-player-card">
+        <div class="iptv-stage">
+          <video id="player" playsinline muted></video>
+          <div class="iptv-stage-idle" id="stageIdle">
+            <div class="iptv-stage-logo">A</div>
+            <h2>ALMOGHANI LIVE</h2>
+            <p>جارٍ الاتصال بالقناة…</p>
+          </div>
+          <div class="iptv-loader" id="loader">
+            <div class="iptv-spinner"></div>
+          </div>
+          <div class="iptv-error" id="errorBox">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <h3>تعذر تشغيل البث</h3>
+            <p id="errorMsg">تحقق من الرابط أو من اتصال الإنترنت.</p>
+          </div>
+          <div class="iptv-stage-badges">
+            <span class="iptv-live-pill"><span class="dot"></span>LIVE</span>
+            <span class="iptv-time-pill" id="timerPill">00:00:00</span>
+          </div>
+        </div>
+
+        <div class="iptv-player-bar">
+          <div class="iptv-signal" id="signal" data-s="idle">
+            <span class="dot"></span>
+            <span id="signalLabel">بانتظار الإشارة</span>
+          </div>
+          <span class="iptv-quality-tag">HLS</span>
+        </div>
+      </div>
+
+      <!-- Now playing -->
+      <aside class="iptv-info">
+        <div class="iptv-info-head">
+          <div class="iptv-info-logo" id="nowLogo">A</div>
+          <div class="iptv-info-title">
+            <strong id="nowName">ALMOGHANI LIVE</strong>
+            <small id="nowCat">قناة رئيسية</small>
+          </div>
+        </div>
+
+        <div class="iptv-info-program">
+          <div class="label">يُبث الآن</div>
+          <div class="title" id="nowProgram">البث الشخصي المباشر</div>
+          <div class="desc" id="nowDesc">مساحة بث خاصة، مباشرة وبسهولة.</div>
+          <div class="iptv-progress"><div class="iptv-progress-bar"></div></div>
+        </div>
+
+        <div class="iptv-info-actions">
+          <button class="iptv-act-btn primary" id="shareNowBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+            <span>مشاركة القناة</span>
+          </button>
+          <button class="iptv-act-btn" id="favBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span id="favLabel">إضافة للمفضلة</span>
+          </button>
+          <button class="iptv-act-btn" id="reloadBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            <span>إعادة التشغيل</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Channels -->
+    <section>
+      <div class="iptv-section-title">
+        <h2 id="channelsTitle">جميع القنوات</h2>
+        <span class="count" id="channelsCount">1</span>
+      </div>
+      <div class="iptv-channels" id="channelsGrid"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ===========================================================
+‎   إعدادات IPTV — تُقرأ من almoghani-live-backup.json
+‎   أضف قنواتك في مصفوفة channels بنفس الشكل.
+   =========================================================== */
+const config = {
+  brand: "ALMOGHANI LIVE",
+  description: "مساحة بث خاصة، مباشرة وبسهولة.",
+  streamUrl: "http://tag-los.shop/0552525337/4964779153/124262.m3u8",
+  contactEmail: "info@almoghani.net",
+  contactPhone: "0552525337",
+  channels: [
+    {
+      id: "almoghani-main",
+      num: 1,
+      name: "ALMOGHANI LIVE",
+      category: "main",
+      categoryLabel: "قناة رئيسية",
+      program: "البث الشخصي المباشر",
+      desc: "مساحة بث خاصة، مباشرة وبسهولة.",
+      url: "http://tag-los.shop/0552525337/4964779153/124262.m3u8",
+      logo: "A"
+    }
+‎    // أمثلة إضافية (احذف التعليق وأضف روابطك الحقيقية):
+    // { id:"ch-news-1", num:2, name:"قناة الأخبار", category:"news", categoryLabel:"أخبار",
+    //   program:"نشرة الأخبار", desc:"آخر المستجدات على مدار الساعة.",
+    //   url:"https://example.com/news.m3u8", logo:"N" },
+    // { id:"ch-sport-1", num:3, name:"قناة الرياضة", category:"sports", categoryLabel:"رياضة",
+    //   program:"مباراة اليوم", desc:"تغطية مباشرة لأهم المباريات.",
+    //   url:"https://example.com/sports.m3u8", logo:"S" },
+  ]
+};
+
+const $ = (id) => document.getElementById(id);
+const CAT_LABELS = {
+  all: "جميع القنوات", fav: "المفضلة",
+  news: "أخبار", sports: "رياضة", movies: "أفلام",
+  music: "موسيقى", kids: "أطفال", main: "قنوات رئيسية"
+};
+
+‎/* ===== الحالة ===== */
+let state = {
+  activeCat: "all",
+  search: "",
+  activeChannelId: config.channels[0]?.id || null,
+  favorites: new Set(JSON.parse(localStorage.getItem("almoghani_favs") || "[]"))
+};
+
+function saveFavs() {
+  localStorage.setItem("almoghani_favs", JSON.stringify([...state.favorites]));
+}
+
+‎/* ===== الساعة ===== */
+function tickClock() {
+  const d = new Date();
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  $("clock").textContent = `${h}:${m}`;
+}
+tickClock(); setInterval(tickClock, 30000);
+
+‎/* ===== التصنيفات ===== */
+document.querySelectorAll("[data-cat]").forEach(item => {
+  item.addEventListener("click", () => {
+    document.querySelectorAll("[data-cat]").forEach(i => i.classList.remove("active"));
+    item.classList.add("active");
+    state.activeCat = item.dataset.cat;
+    renderChannels();
+  });
+});
+
+‎/* ===== البحث ===== */
+$("searchInput").addEventListener("input", e => {
+  state.search = e.target.value.trim().toLowerCase();
+  renderChannels();
+});
+
+‎/* ===== رسم القنوات ===== */
+function getFilteredChannels() {
+  let list = config.channels;
+  if (state.activeCat === "fav") {
+    list = list.filter(c => state.favorites.has(c.id));
+  } else if (state.activeCat !== "all") {
+    list = list.filter(c => c.category === state.activeCat);
+  }
+  if (state.search) {
+    list = list.filter(c =>
+      c.name.toLowerCase().includes(state.search) ||
+      (c.program || "").toLowerCase().includes(state.search) ||
+      (c.categoryLabel || "").toLowerCase().includes(state.search)
+    );
+  }
+  return list;
+}
+
+function renderChannels() {
+  const grid = $("channelsGrid");
+  const list = getFilteredChannels();
+  $("channelsCount").textContent = list.length;
+  $("channelsTitle").textContent = CAT_LABELS[state.activeCat] || "القنوات";
+
+  $("navAllCount").textContent = config.channels.length;
+  $("navFavCount").textContent = state.favorites.size;
+
+  grid.innerHTML = "";
+
+  if (!list.length) {
+    grid.innerHTML = `
+      <div style="grid-column:1/-1;padding:40px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line-strong);border-radius:14px;">
+‎        لا توجد قنوات في هذا التصنيف بعد.
+      </div>`;
+    return;
+  }
+
+  list.forEach(ch => {
+    const card = document.createElement("div");
+    card.className = "iptv-ch" + (ch.id === state.activeChannelId ? " active" : "");
+    card.dataset.id = ch.id;
+    const isFav = state.favorites.has(ch.id);
+    card.innerHTML = `
+      <div class="iptv-ch-thumb">
+        <span class="iptv-ch-live"><span class="dot"></span>LIVE</span>
+        <span class="iptv-ch-logo">${escapeHtml(ch.logo || ch.name[0])}</span>
+        <span class="iptv-ch-num">CH ${String(ch.num).padStart(2,"0")}</span>
+      </div>
+      <div class="iptv-ch-meta">
+        <strong>${escapeHtml(ch.name)}${isFav ? " ★" : ""}</strong>
+        <small>${escapeHtml(ch.program || ch.categoryLabel || "")}</small>
+      </div>`;
+    card.addEventListener("click", () => playChannel(ch.id));
+    grid.appendChild(card);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+
+‎/* ===== تشغيل القناة ===== */
+const video = $("player");
+const stageIdle = $("stageIdle");
+const loader = $("loader");
+const errorBox = $("errorBox");
+const errorMsg = $("errorMsg");
+const signal = $("signal");
+const signalLabel = $("signalLabel");
+const timerPill = $("timerPill");
+
+let hls = null;
+let timerInt = null;
+let timerStart = null;
+
+function fmtTime(sec) {
+  const h = String(Math.floor(sec/3600)).padStart(2,"0");
+  const m = String(Math.floor((sec%3600)/60)).padStart(2,"0");
+  const s = String(sec%60).padStart(2,"0");
+  return `${h}:${m}:${s}`;
+}
+function startTimer() {
+  stopTimer();
+  timerStart = Date.now();
+  const tick = () => {
+    timerPill.textContent = fmtTime(Math.floor((Date.now() - timerStart)/1000));
+  };
+  tick();
+  timerInt = setInterval(tick, 1000);
+}
+function stopTimer() {
+  if (timerInt) clearInterval(timerInt);
+  timerInt = null;
+}
+
+function setSignal(s, label) {
+  signal.dataset.s = s;
+  signalLabel.textContent = label;
+}
+
+function destroyHls() {
+  if (hls) { try { hls.destroy(); } catch {} hls = null; }
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+}
+
+function showError(msg) {
+  loader.classList.remove("show");
+  errorMsg.textContent = msg || "تحقق من الرابط أو من اتصال الإنترنت.";
+  errorBox.classList.add("show");
+  setSignal("error", "خطأ في الإشارة");
+  stopTimer();
+}
+
+function showLive() {
+  loader.classList.remove("show");
+  errorBox.classList.remove("show");
+  stageIdle.classList.add("hide");
+  video.classList.add("show");
+  setSignal("live", "إشارة مباشرة");
+  startTimer();
+  video.play().catch(()=>{});
+}
+
+function playChannel(id) {
+  const ch = config.channels.find(c => c.id === id);
+  if (!ch) return;
+
+  state.activeChannelId = id;
+  destroyHls();
+  errorBox.classList.remove("show");
+  video.classList.remove("show");
+  stageIdle.classList.remove("hide");
+  stageIdle.querySelector("h2").textContent = ch.name;
+  stageIdle.querySelector("p").textContent = "جارٍ الاتصال بالقناة…";
+  stageIdle.querySelector(".iptv-stage-logo").textContent = ch.logo || ch.name[0];
+  $("nowLogo").textContent = ch.logo || ch.name[0];
+  $("nowName").textContent = ch.name;
+  $("nowCat").textContent = ch.categoryLabel || "";
+  $("nowProgram").textContent = ch.program || "";
+  $("nowDesc").textContent = ch.desc || config.description;
+
+  updateFavBtn();
+
+  if (!ch.url) {
+    showError("هذه القناة بدون رابط بث بعد.");
+    renderChannels();
+    return;
+  }
+
+  loader.classList.add("show");
+  setSignal("loading", "يتم الاتصال");
+  timerPill.textContent = "00:00:00";
+
+  if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = ch.url;
+    video.addEventListener("loadedmetadata", showLive, { once: true });
+    video.addEventListener("error", () => showError("تعذر تحميل البث."), { once: true });
+    video.play().catch(()=>{});
+  } else if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ lowLatencyMode:true, backBufferLength:30 });
+    hls.loadSource(ch.url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, showLive);
+    hls.on(Hls.Events.ERROR, (_, d) => {
+      if (!d.fatal) return;
+      if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+      else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+      else { showError("تعذر تشغيل البث — تحقق من الرابط."); destroyHls(); }
+    });
+  } else {
+    showError("متصفحك لا يدعم تشغيل هذا البث.");
+  }
+
+  renderChannels();
+}
+
+‎/* ===== المفضلة ===== */
+function updateFavBtn() {
+  const isFav = state.favorites.has(state.activeChannelId);
+  $("favLabel").textContent = isFav ? "إزالة من المفضلة" : "إضافة للمفضلة";
+  $("favBtn").style.color = isFav ? "var(--gold-bright)" : "";
+}
+$("favBtn").addEventListener("click", () => {
+  if (!state.activeChannelId) return;
+  if (state.favorites.has(state.activeChannelId)) state.favorites.delete(state.activeChannelId);
+  else state.favorites.add(state.activeChannelId);
+  saveFavs();
+  updateFavBtn();
+  renderChannels();
+});
+
+‎/* ===== المشاركة ===== */
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = t; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+}
+$("shareNowBtn").addEventListener("click", async () => {
+  const ch = config.channels.find(c => c.id === state.activeChannelId);
+  const data = {
+    title: ch ? `${config.brand} — ${ch.name}` : config.brand,
+    text: ch?.desc || config.description,
+    url: window.location.href
+  };
+  if (navigator.share) { try { await navigator.share(data); return; } catch {} }
+  await copyText(window.location.href);
+  const btn = $("shareNowBtn");
+  const old = btn.querySelector("span").textContent;
+  btn.querySelector("span").textContent = "تم النسخ ✓";
+  setTimeout(() => btn.querySelector("span").textContent = old, 1600);
+});
+
+‎/* ===== إعادة ===== */
+$("reloadBtn").addEventListener("click", () => {
+  if (state.activeChannelId) playChannel(state.activeChannelId);
+});
+
+‎/* ===== تشغيل تلقائي ===== */
+renderChannels();
+if (config.channels[0]) playChannel(config.channels[0].id);
+
+‎/* ===== تنبيه http ===== */
+if (location.protocol === "https:" && config.channels.some(c => /^http:\/\//i.test(c.url || ""))) {
+  console.warn("[ALMOGHANI LIVE] روابط http على صفحة https قد تُحظر من المتصفح.");
+}
+</script>
+
+</body>
+</html>
