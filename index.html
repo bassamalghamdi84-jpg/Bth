@@ -13,7 +13,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
-        /* المتغيرات الافتراضية للهوية البصرية */
         :root {
             --primary-gold: #c5a059;
             --primary-gold-light: #f3d27a;
@@ -22,34 +21,28 @@
             --text-color: #ffffff;
             --font-family: 'Cairo', sans-serif;
         }
-        
         body {
             font-family: var(--font-family);
             background-color: var(--bg-color);
             color: var(--text-color);
             transition: background-color 0.3s, color 0.3s;
         }
-
         .gold-gradient { background: linear-gradient(135deg, var(--primary-gold), var(--primary-gold-light)); }
         .gold-text { color: var(--primary-gold); }
         .card-dark { background-color: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.05); }
         .input-dark { background-color: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); color: white; }
         .input-dark:focus { border-color: var(--primary-gold); outline: none; }
 
-        /* تأثيرات دائرية للشاشة الرئيسية */
         .glow-circle { position: absolute; border-radius: 50%; border: 1px dashed rgba(197, 160, 89, 0.2); top: 50%; left: 50%; transform: translate(-50%, -50%); }
         .glow-circle-1 { width: 150px; height: 150px; }
         .glow-circle-2 { width: 250px; height: 250px; border: 1px solid rgba(197, 160, 89, 0.1); }
         .glow-circle-3 { width: 350px; height: 350px; border: 1px dashed rgba(197, 160, 89, 0.05); }
 
         .btn-hover-effect:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(197, 160, 89, 0.3); }
-
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--primary-gold); }
-
-        /* منع تحديد النص في الأزرار */
         button, .tab-btn { user-select: none; }
     </style>
 </head>
@@ -57,6 +50,7 @@
 
     <!-- شريط التنقل العلوي -->
     <nav class="fixed top-0 w-full z-50 bg-black/50 backdrop-blur-md border-b border-white/10 p-3 flex justify-center gap-4">
+        <!-- تم إصلاح الدوال هنا لعدم تمرير event لأنها لا تحتاجه -->
         <button onclick="switchView('user')" id="nav-user" class="px-6 py-2 rounded-full font-bold transition-all gold-gradient text-black shadow-lg">
             <i class="fa-solid fa-tv ml-2"></i> واجهة المستخدم
         </button>
@@ -70,32 +64,36 @@
     <!-- ========================================== -->
     <main id="view-user" class="pt-24 pb-12 px-4 max-w-md mx-auto relative transition-all duration-300">
         
-        <!-- منطقة العرض (شاشة البث) -->
         <div class="card-dark rounded-3xl p-8 text-center relative overflow-hidden mb-6 h-[350px] flex flex-col items-center justify-center border border-white/5 shadow-2xl">
-            <!-- الدوائر المضيئة -->
             <div class="glow-circle glow-circle-1" id="user-glows"></div>
             <div class="glow-circle glow-circle-2"></div>
             <div class="glow-circle glow-circle-3"></div>
 
-            <!-- فيديو البث (يظهر عند مشاركة الشاشة) -->
+            <!-- فيديو البث (مشاركة الشاشة) -->
             <video id="user-video-player" autoplay muted playsinline class="hidden absolute inset-0 w-full h-full object-contain z-10 bg-black"></video>
-
-            <!-- محتوى الشاشة (يتغير حسب لوحة التحكم) -->
-            <div id="user-display-content" class="relative z-10 flex flex-col items-center w-full">
-                <!-- سيتم حقن المحتوى هنا عبر JS -->
+            
+            <!-- إطار البث المضمن (iframe) -->
+            <div id="iframe-container" class="hidden absolute inset-0 w-full h-full z-10 bg-black">
+                <div id="iframe-loader" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 z-0">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl mb-3 gold-text"></i>
+                    <p>جاري تحميل البث...</p>
+                </div>
+                <iframe id="user-iframe-embed" class="w-full h-full border-0 relative z-10 bg-transparent" allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
             </div>
+
+            <!-- شاشة الانتظار -->
+            <div id="user-display-content" class="relative z-10 flex flex-col items-center w-full"></div>
             
             <!-- شريط الحالة السفلي -->
             <div class="absolute bottom-4 left-4 right-4 z-20 flex justify-between items-center text-xs text-gray-400 bg-black/40 p-2 rounded-xl border border-white/5 backdrop-blur-sm">
                 <span id="user-status-text"><i class="fa-solid fa-circle text-red-500 animate-pulse text-[10px] ml-1"></i> بانتظار الإشارة</span>
                 <div class="flex gap-3">
                     <button class="hover:text-white" title="ملء الشاشة" onclick="document.getElementById('user-video-player').requestFullscreen()"><i class="fa-solid fa-expand"></i></button>
-                    <button class="hover:text-white" title="تصغير الشاشة"><i class="fa-solid fa-volume-xmark"></i></button>
+                    <button class="hover:text-white" title="كتم الصوت"><i class="fa-solid fa-volume-xmark"></i></button>
                 </div>
             </div>
         </div>
 
-        <!-- الأزرار الخمسة (ديناميكية) -->
         <div class="space-y-3" id="user-buttons-container"></div>
     </main>
 
@@ -106,44 +104,57 @@
         
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold gold-text">لوحة التحكم الشاملة</h1>
-            <button onclick="saveSettings()" class="gold-gradient text-black font-bold py-2 px-6 rounded-xl hover:opacity-90 transition shadow-lg shadow-yellow-900/20">
+            <!-- تم إصلاح تمرير event لزر الحفظ -->
+            <button onclick="saveSettings(event)" class="gold-gradient text-black font-bold py-2 px-6 rounded-xl hover:opacity-90 transition shadow-lg shadow-yellow-900/20">
                 <i class="fa-solid fa-floppy-disk ml-2"></i> حفظ التغييرات
             </button>
         </div>
 
-        <!-- التبويبات -->
+        <!-- التبويبات (تم إصلاح تمرير event) -->
         <div class="flex flex-wrap gap-2 mb-6 border-b border-gray-800 pb-4">
-            <button onclick="switchTab('admin-stream')" class="tab-btn gold-gradient text-black py-2 px-4 rounded-lg font-bold"><i class="fa-solid fa-broadcast-tower ml-2"></i>التحكم بالبث</button>
-            <button onclick="switchTab('admin-buttons')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-hand-pointer ml-2"></i>الأزرار</button>
-            <button onclick="switchTab('admin-display')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-tv ml-2"></i>شاشة العرض</button>
-            <button onclick="switchTab('admin-banners')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-images ml-2"></i>البنرات</button>
-            <button onclick="switchTab('admin-movies')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-film ml-2"></i>الأفلام</button>
-            <button onclick="switchTab('admin-theme')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-palette ml-2"></i>الهوية البصرية</button>
+            <button onclick="switchTab(event, 'admin-stream')" class="tab-btn gold-gradient text-black py-2 px-4 rounded-lg font-bold"><i class="fa-solid fa-broadcast-tower ml-2"></i>التحكم بالبث</button>
+            <button onclick="switchTab(event, 'admin-buttons')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-hand-pointer ml-2"></i>الأزرار</button>
+            <button onclick="switchTab(event, 'admin-display')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-tv ml-2"></i>شاشة العرض</button>
+            <button onclick="switchTab(event, 'admin-banners')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-images ml-2"></i>البنرات</button>
+            <button onclick="switchTab(event, 'admin-movies')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-film ml-2"></i>الأفلام</button>
+            <button onclick="switchTab(event, 'admin-theme')" class="tab-btn bg-gray-800 text-gray-300 py-2 px-4 rounded-lg hover:text-white"><i class="fa-solid fa-palette ml-2"></i>الهوية البصرية</button>
         </div>
 
-        <!-- [جديد] قسم التحكم بالبث -->
+        <!-- قسم التحكم بالبث -->
         <section id="tab-admin-stream" class="tab-content block">
             <div class="card-dark p-6 rounded-2xl max-w-2xl mx-auto text-center">
                 <h3 class="text-lg font-bold mb-6 gold-text">أدوات البث المباشر</h3>
                 
-                <div class="flex flex-col md:flex-row justify-center gap-4">
-                    <!-- زر مشاركة الشاشة -->
+                <div class="flex flex-col md:flex-row justify-center gap-4 mb-6">
                     <button onclick="startScreenShare()" class="gold-gradient text-black font-bold py-4 px-8 rounded-xl hover:opacity-90 transition shadow-lg shadow-yellow-900/20 flex items-center justify-center gap-3 text-lg">
                         <i class="fa-solid fa-desktop"></i> بدء مشاركة الشاشة
                     </button>
-
-                    <!-- زر تصغير الشاشة (صورة داخل صورة) -->
                     <button onclick="minimizeScreen()" class="bg-gray-800 border border-gray-600 hover:border-[#c5a059] text-white font-bold py-4 px-8 rounded-xl transition flex items-center justify-center gap-3 text-lg">
                         <i class="fa-solid fa-compress"></i> تصغير الشاشة (PiP)
                     </button>
                 </div>
-                
-                <div class="mt-6 bg-black/30 p-4 rounded-lg border border-gray-700 text-sm text-gray-400 text-right">
-                    <p class="mb-2"><i class="fa-solid fa-circle-info text-[#c5a059] ml-2"></i> <strong>مشاركة الشاشة:</strong> اضغط على الزر واختر الشاشة أو النافذة التي تريد بثها.</p>
-                    <p><i class="fa-solid fa-circle-info text-[#c5a059] ml-2"></i> <strong>تصغير الشاشة:</strong> بمجرد بدء مشاركة الشاشة، اضغط على هذا الزر ليصبح البث في نافذة عائمة (PiP). هذا يسمح لك بتصغير المتصفح أو استخدام تطبيقات أخرى <strong>دون انقطاع البث</strong>.</p>
+
+                <hr class="border-gray-700 my-6">
+
+                <h3 class="text-lg font-bold mb-4 gold-text">تشغيل رابط بث مضمّن (iframe)</h3>
+                <div class="space-y-4">
+                    <input type="text" id="embed-url-input" class="w-full input-dark rounded-lg p-3 text-left dir-ltr" value="https://almoghani.net/bth-embed" placeholder="https://almoghani.net/bth-embed">
+                    <div class="flex gap-3">
+                        <button onclick="startEmbedStream()" class="flex-1 gold-gradient text-black font-bold py-3 rounded-xl hover:opacity-90 transition">
+                            <i class="fa-solid fa-play ml-2"></i> تشغيل البث المضمن
+                        </button>
+                        <button onclick="stopEmbedStream()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl transition">
+                            <i class="fa-solid fa-stop ml-2"></i> إيقاف
+                        </button>
+                    </div>
                 </div>
 
-                <!-- حالة البث -->
+                <div class="mt-6 bg-black/30 p-4 rounded-lg border border-gray-700 text-sm text-gray-400 text-right">
+                    <p class="mb-2"><i class="fa-solid fa-circle-info text-[#c5a059] ml-2"></i> <strong>مشاركة الشاشة:</strong> اضغط على الزر واختر الشاشة أو النافذة التي تريد بثها.</p>
+                    <p class="mb-2"><i class="fa-solid fa-circle-info text-[#c5a059] ml-2"></i> <strong>تصغير الشاشة:</strong> بمجرد بدء مشاركة الشاشة، اضغط على هذا الزر ليصبح البث في نافذة عائمة (PiP).</p>
+                    <p><i class="fa-solid fa-circle-info text-[#c5a059] ml-2"></i> <strong>البث المضمن:</strong> أدخل رابط البث واضغط تشغيل. (ملاحظة: بعض المواقع قد تمنع العرض داخل إطار لأسباب أمنية).</p>
+                </div>
+
                 <div class="mt-6 flex items-center justify-center gap-2 text-sm" id="admin-stream-status">
                     <i class="fa-solid fa-circle text-red-500 text-[10px]"></i> لا يوجد بث نشط
                 </div>
@@ -157,18 +168,9 @@
                     <h3 class="text-lg font-bold mb-4 gold-text">إضافة / تعديل زر</h3>
                     <div class="space-y-4">
                         <input type="hidden" id="edit-btn-id">
-                        <div>
-                            <label class="block text-sm mb-1 text-gray-400">اسم الزر</label>
-                            <input type="text" id="btn-name" class="w-full input-dark rounded-lg p-2" placeholder="مثال: راسلني">
-                        </div>
-                        <div>
-                            <label class="block text-sm mb-1 text-gray-400">الأيقونة (FontAwesome Class)</label>
-                            <input type="text" id="btn-icon" class="w-full input-dark rounded-lg p-2" placeholder="fa-solid fa-envelope">
-                        </div>
-                        <div>
-                            <label class="block text-sm mb-1 text-gray-400">الرابط / الوظيفة</label>
-                            <input type="text" id="btn-link" class="w-full input-dark rounded-lg p-2" placeholder="https://...">
-                        </div>
+                        <div><label class="block text-sm mb-1 text-gray-400">اسم الزر</label><input type="text" id="btn-name" class="w-full input-dark rounded-lg p-2" placeholder="مثال: راسلني"></div>
+                        <div><label class="block text-sm mb-1 text-gray-400">الأيقونة (FontAwesome Class)</label><input type="text" id="btn-icon" class="w-full input-dark rounded-lg p-2" placeholder="fa-solid fa-envelope"></div>
+                        <div><label class="block text-sm mb-1 text-gray-400">الرابط / الوظيفة</label><input type="text" id="btn-link" class="w-full input-dark rounded-lg p-2" placeholder="https://..."></div>
                         <button onclick="saveButton()" class="w-full gold-gradient text-black font-bold py-2 rounded-lg mt-2 hover:opacity-90"><i class="fa-solid fa-save ml-1"></i> حفظ الزر</button>
                         <button onclick="clearButtonForm()" class="w-full bg-gray-700 text-white font-bold py-2 rounded-lg mt-1 hover:bg-gray-600 hidden" id="cancel-edit-btn">إلغاء التعديل</button>
                     </div>
@@ -186,7 +188,7 @@
                 <h3 class="text-lg font-bold mb-4 gold-text">تخصيص شاشة العرض (عند عدم وجود بث)</h3>
                 <div class="space-y-4">
                     <div class="flex items-center gap-4 bg-black/30 p-4 rounded-xl border border-gray-700">
-                        <input type="radio" name="displayType" id="disp-type-waiting" class="accent-[#c5a059] w-5 h-5" checked onchange="toggleDisplayOptions()">
+                        <input type="radio" name="displayType" id="disp-type-waiting" class="accent-[#c5a059] w-5 h-5" checked>
                         <label for="disp-type-waiting" class="cursor-pointer w-full">شاشة الانتظار (لا يوجد بث)</label>
                     </div>
                     <div id="waiting-options" class="mt-4">
@@ -206,14 +208,8 @@
                 <div class="card-dark p-6 rounded-2xl h-fit">
                     <h3 class="text-lg font-bold mb-4 gold-text">إضافة بنر</h3>
                     <div class="space-y-4">
-                        <div>
-                            <label class="block text-sm mb-1 text-gray-400">رابط الصورة</label>
-                            <input type="text" id="banner-url" class="w-full input-dark rounded-lg p-2" placeholder="https://...">
-                        </div>
-                        <div>
-                            <label class="block text-sm mb-1 text-gray-400">رابط التوجيه (اختياري)</label>
-                            <input type="text" id="banner-link" class="w-full input-dark rounded-lg p-2" placeholder="https://...">
-                        </div>
+                        <div><label class="block text-sm mb-1 text-gray-400">رابط الصورة</label><input type="text" id="banner-url" class="w-full input-dark rounded-lg p-2" placeholder="https://..."></div>
+                        <div><label class="block text-sm mb-1 text-gray-400">رابط التوجيه (اختياري)</label><input type="text" id="banner-link" class="w-full input-dark rounded-lg p-2" placeholder="https://..."></div>
                         <button onclick="addBanner()" class="w-full gold-gradient text-black font-bold py-2 rounded-lg hover:opacity-90">إضافة البنر</button>
                     </div>
                 </div>
@@ -233,22 +229,8 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-right text-sm">
-                        <thead>
-                            <tr class="text-gray-400 border-b border-gray-700">
-                                <th class="p-3">اسم الفيلم</th>
-                                <th class="p-3">التصنيف</th>
-                                <th class="p-3">الإجراءات</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="border-b border-gray-800 hover:bg-gray-800/50">
-                                <td class="p-3 font-bold">فيلم المهمة المستحيلة</td>
-                                <td class="p-3"><span class="bg-gray-700 text-xs px-2 py-1 rounded">أكشن</span></td>
-                                <td class="p-3">
-                                    <button class="text-red-400 hover:text-red-300"><i class="fa-solid fa-trash"></i></button>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <thead><tr class="text-gray-400 border-b border-gray-700"><th class="p-3">اسم الفيلم</th><th class="p-3">التصنيف</th><th class="p-3">الإجراءات</th></tr></thead>
+                        <tbody><tr class="border-b border-gray-800 hover:bg-gray-800/50"><td class="p-3 font-bold">فيلم المهمة المستحيلة</td><td class="p-3"><span class="bg-gray-700 text-xs px-2 py-1 rounded">أكشن</span></td><td class="p-3"><button class="text-red-400 hover:text-red-300"><i class="fa-solid fa-trash"></i></button></td></tr></tbody>
                     </table>
                 </div>
             </div>
@@ -260,44 +242,27 @@
                 <div class="card-dark p-6 rounded-2xl">
                     <h3 class="text-lg font-bold mb-4 gold-text">الألوان</h3>
                     <div class="space-y-4">
-                        <div class="flex justify-between items-center bg-black/30 p-3 rounded-lg border border-gray-700">
-                            <label>اللون الأساسي (الذهبي)</label>
-                            <input type="color" id="theme-primary" value="#c5a059" class="bg-transparent border-none cursor-pointer w-10 h-10" oninput="updateThemePreview()">
-                        </div>
-                        <div class="flex justify-between items-center bg-black/30 p-3 rounded-lg border border-gray-700">
-                            <label>لون الخلفية</label>
-                            <input type="color" id="theme-bg" value="#0b0f19" class="bg-transparent border-none cursor-pointer w-10 h-10" oninput="updateThemePreview()">
-                        </div>
-                        <div class="flex justify-between items-center bg-black/30 p-3 rounded-lg border border-gray-700">
-                            <label>لون البطاقات</label>
-                            <input type="color" id="theme-card" value="#111827" class="bg-transparent border-none cursor-pointer w-10 h-10" oninput="updateThemePreview()">
-                        </div>
+                        <div class="flex justify-between items-center bg-black/30 p-3 rounded-lg border border-gray-700"><label>اللون الأساسي (الذهبي)</label><input type="color" id="theme-primary" value="#c5a059" class="bg-transparent border-none cursor-pointer w-10 h-10" oninput="updateThemePreview()"></div>
+                        <div class="flex justify-between items-center bg-black/30 p-3 rounded-lg border border-gray-700"><label>لون الخلفية</label><input type="color" id="theme-bg" value="#0b0f19" class="bg-transparent border-none cursor-pointer w-10 h-10" oninput="updateThemePreview()"></div>
+                        <div class="flex justify-between items-center bg-black/30 p-3 rounded-lg border border-gray-700"><label>لون البطاقات</label><input type="color" id="theme-card" value="#111827" class="bg-transparent border-none cursor-pointer w-10 h-10" oninput="updateThemePreview()"></div>
                     </div>
                 </div>
                 <div class="card-dark p-6 rounded-2xl">
                     <h3 class="text-lg font-bold mb-4 gold-text">الخطوط</h3>
                     <div class="space-y-4">
-                        <div>
-                            <label class="block text-sm mb-1 text-gray-400">نوع الخط</label>
-                            <select id="theme-font" class="w-full input-dark rounded-lg p-3" onchange="updateThemePreview()">
-                                <option value="'Cairo', sans-serif">Cairo (افتراضي)</option>
-                                <option value="'Tajawal', sans-serif">Tajawal</option>
-                                <option value="Tahoma, sans-serif">Tahoma</option>
-                            </select>
-                        </div>
+                        <div><label class="block text-sm mb-1 text-gray-400">نوع الخط</label><select id="theme-font" class="w-full input-dark rounded-lg p-3" onchange="updateThemePreview()"><option value="'Cairo', sans-serif">Cairo (افتراضي)</option><option value="'Tajawal', sans-serif">Tajawal</option><option value="Tahoma, sans-serif">Tahoma</option></select></div>
                     </div>
                 </div>
             </div>
         </section>
-
     </main>
 
     <!-- ========================================== -->
-    <!-- سكربت التطبيق (App Logic)                  -->
+    <!-- سكربت التطبيق                              -->
     <!-- ========================================== -->
     <script>
-        // الحالة الأساسية
-        let appState = {
+        // الحالة الافتراضية
+        const defaultState = {
             buttons: [
                 { id: 1, name: "رابط موقعي", icon: "fa-solid fa-globe", link: "https://almoghani.net" },
                 { id: 2, name: "تحديث البث", icon: "fa-solid fa-rotate-right", link: "#refresh" },
@@ -305,28 +270,29 @@
                 { id: 4, name: "شات الذكاء الاصطناعي", icon: "fa-solid fa-robot", link: "#ai-chat" },
                 { id: 5, name: "عرض البث المباشر", icon: "fa-solid fa-play", link: "#watch" }
             ],
-            display: { type: "waiting", waitingText: "لا يوجد بث نشط حالياً", statusText: "بانتظار الإشارة" },
+            display: { type: "waiting", waitingText: "لا يوجد بث نشط حالياً", statusText: "بانتظار الإشارة", embedUrl: "" },
             banners: [],
             theme: { primary: "#c5a059", bg: "#0b0f19", card: "#111827", font: "'Cairo', sans-serif" }
         };
 
-        let screenStream = null; // لتخزين مسار مشاركة الشاشة
+        let appState = JSON.parse(JSON.stringify(defaultState)); // نسخة عميقة
+        let screenStream = null;
 
-        // التبديل بين الواجهات
+        // دالة التبديل بين الواجهات
         function switchView(view) {
             const userView = document.getElementById('view-user');
             const adminView = document.getElementById('view-admin');
             const btnUser = document.getElementById('nav-user');
             const btnAdmin = document.getElementById('nav-admin');
-
+            
             if (view === 'user') {
-                userView.classList.remove('hidden');
+                userView.classList.remove('hidden'); 
                 adminView.classList.add('hidden');
                 btnUser.className = "px-6 py-2 rounded-full font-bold transition-all gold-gradient text-black shadow-lg";
                 btnAdmin.className = "px-6 py-2 rounded-full font-bold transition-all text-gray-400 hover:text-white bg-gray-800";
                 renderUserView();
             } else {
-                userView.classList.add('hidden');
+                userView.classList.add('hidden'); 
                 adminView.classList.remove('hidden');
                 btnAdmin.className = "px-6 py-2 rounded-full font-bold transition-all gold-gradient text-black shadow-lg";
                 btnUser.className = "px-6 py-2 rounded-full font-bold transition-all text-gray-400 hover:text-white bg-gray-800";
@@ -334,55 +300,61 @@
             }
         }
 
-        // التبديل بين تبويبات لوحة التحكم
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => { el.classList.add('hidden'); el.classList.remove('block'); });
-            document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('gold-gradient', 'text-black'); el.classList.add('bg-gray-800', 'text-gray-300'); });
-            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-            document.getElementById(`tab-${tabId}`).classList.add('block');
-            event.currentTarget.classList.remove('bg-gray-800', 'text-gray-300');
-            event.currentTarget.classList.add('gold-gradient', 'text-black');
+        // دالة التبديل بين التبويبات (تم إصلاحها باستقبال e)
+        function switchTab(e, tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => { 
+                el.classList.add('hidden'); 
+                el.classList.remove('block'); 
+            });
+            document.querySelectorAll('.tab-btn').forEach(el => { 
+                el.classList.remove('gold-gradient', 'text-black'); 
+                el.classList.add('bg-gray-800', 'text-gray-300'); 
+            });
+            
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if(targetTab) {
+                targetTab.classList.remove('hidden');
+                targetTab.classList.add('block');
+            }
+            
+            if(e && e.currentTarget) {
+                e.currentTarget.classList.remove('bg-gray-800', 'text-gray-300');
+                e.currentTarget.classList.add('gold-gradient', 'text-black');
+            }
         }
 
         // ==========================================
-        // [جديد] وظائف البث المباشر ومشاركة الشاشة
+        // وظائف البث
         // ==========================================
         async function startScreenShare() {
             try {
-                // طلب إذن مشاركة الشاشة من المتصفح
-                screenStream = await navigator.mediaDevices.getDisplayMedia({
-                    video: { cursor: "always" },
-                    audio: true 
-                });
-
+                screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: "always" }, audio: true });
                 const videoElement = document.getElementById('user-video-player');
                 videoElement.srcObject = screenStream;
+                videoElement.classList.remove('hidden');
                 
-                // تحديث الحالة لعرض الفيديو
+                document.getElementById('iframe-container').classList.add('hidden');
+                document.getElementById('user-display-content').classList.add('hidden');
+                document.getElementById('user-glows').classList.add('hidden');
+                
                 appState.display.type = 'stream';
-                renderUserView();
                 updateStreamStatus(true);
-
-                // مراقبة إيقاف المشاركة من المتصفح نفسه
-                screenStream.getVideoTracks()[0].onended = () => {
-                    stopScreenShare();
-                };
-
-            } catch (err) {
-                console.error("خطأ في مشاركة الشاشة: ", err);
-                alert("تم إلغاء مشاركة الشاشة أو حدث خطأ.");
+                
+                screenStream.getVideoTracks()[0].onended = () => stopScreenShare();
+            } catch (err) { 
+                console.error(err); 
+                alert("تم إلغاء مشاركة الشاشة أو حدث خطأ."); 
             }
         }
 
         function stopScreenShare() {
-            if (screenStream) {
-                screenStream.getTracks().forEach(track => track.stop());
-                screenStream = null;
+            if (screenStream) { 
+                screenStream.getTracks().forEach(track => track.stop()); 
+                screenStream = null; 
             }
             const videoElement = document.getElementById('user-video-player');
             videoElement.srcObject = null;
-            
-            // العودة لشاشة الانتظار
+            videoElement.classList.add('hidden');
             appState.display.type = 'waiting';
             renderUserView();
             updateStreamStatus(false);
@@ -390,38 +362,46 @@
 
         async function minimizeScreen() {
             const video = document.getElementById('user-video-player');
-            // التحقق من وجود بث نشط
             if (video && video.srcObject) {
                 try {
-                    if (document.pictureInPictureElement) {
-                        await document.exitPictureInPicture();
-                    } else {
-                        // تفعيل وضع الصورة داخل الصورة (PiP)
-                        await video.requestPictureInPicture();
-                    }
-                } catch (error) {
-                    console.error("فشل تفعيل PiP:", error);
-                    alert("متصفحك قد لا يدعم خاصية تصغير الشاشة (PiP). يرجى استخدام Chrome أو Edge.");
-                }
-            } else {
-                alert("لا يوجد بث نشط حالياً. يرجى بدء مشاركة الشاشة أولاً.");
-            }
+                    if (document.pictureInPictureElement) { await document.exitPictureInPicture(); }
+                    else { await video.requestPictureInPicture(); }
+                } catch (error) { alert("متصفحك قد لا يدعم خاصية تصغير الشاشة (PiP)."); }
+            } else { alert("لا يوجد بث نشط حالياً. يرجى بدء مشاركة الشاشة أولاً."); }
+        }
+
+        function startEmbedStream() {
+            const url = document.getElementById('embed-url-input').value.trim();
+            if (!url) { alert("يرجى إدخال رابط البث المضمن."); return; }
+            
+            appState.display.embedUrl = url;
+            appState.display.type = 'embed';
+            renderUserView();
+            updateStreamStatus(true);
+        }
+
+        function stopEmbedStream() {
+            appState.display.embedUrl = '';
+            appState.display.type = 'waiting';
+            renderUserView();
+            updateStreamStatus(false);
         }
 
         function updateStreamStatus(isLive) {
             const statusDiv = document.getElementById('admin-stream-status');
-            if (isLive) {
-                statusDiv.innerHTML = '<i class="fa-solid fa-circle text-green-500 text-[10px] animate-pulse"></i> البث يعمل الآن...';
-            } else {
-                statusDiv.innerHTML = '<i class="fa-solid fa-circle text-red-500 text-[10px]"></i> لا يوجد بث نشط';
+            if (statusDiv) {
+                if (isLive) { 
+                    statusDiv.innerHTML = '<i class="fa-solid fa-circle text-green-500 text-[10px] animate-pulse"></i> البث يعمل الآن...'; 
+                } else { 
+                    statusDiv.innerHTML = '<i class="fa-solid fa-circle text-red-500 text-[10px]"></i> لا يوجد بث نشط'; 
+                }
             }
         }
 
         // ==========================================
-        // وظائف واجهة المستخدم (Render User View)
+        // واجهة المستخدم
         // ==========================================
         function renderUserView() {
-            // تحديث الثيم
             document.documentElement.style.setProperty('--primary-gold', appState.theme.primary);
             document.documentElement.style.setProperty('--bg-color', appState.theme.bg);
             document.documentElement.style.setProperty('--card-bg', appState.theme.card);
@@ -430,16 +410,19 @@
             const displayContainer = document.getElementById('user-display-content');
             const statusText = document.getElementById('user-status-text');
             const videoElement = document.getElementById('user-video-player');
+            const iframeContainer = document.getElementById('iframe-container');
+            const iframeElement = document.getElementById('user-iframe-embed');
             const glows = document.getElementById('user-glows');
 
-            // إخفاء الفيديو في وضع الانتظار
-            if (appState.display.type !== 'stream') {
-                videoElement.classList.add('hidden');
-                displayContainer.classList.remove('hidden');
-                glows.classList.remove('hidden');
-            }
+            // إخفاء كل شيء أولاً
+            videoElement.classList.add('hidden');
+            iframeContainer.classList.add('hidden');
+            displayContainer.classList.add('hidden');
+            glows.classList.add('hidden');
 
             if (appState.display.type === 'waiting') {
+                displayContainer.classList.remove('hidden');
+                glows.classList.remove('hidden');
                 displayContainer.innerHTML = `
                     <div class="bg-black/50 backdrop-blur-md p-5 rounded-2xl border border-gray-600 mb-4 relative z-20 shadow-[0_0_15px_rgba(197,160,89,0.2)]">
                         <i class="fa-solid fa-tower-broadcast text-3xl gold-text mb-3"></i>
@@ -449,20 +432,19 @@
                 `;
                 statusText.innerHTML = `<i class="fa-solid fa-circle text-red-500 animate-pulse text-[10px] ml-1"></i> ${appState.display.statusText}`;
             } else if (appState.display.type === 'stream') {
-                // إخفاء شاشة الانتظار وإظهار الفيديو
-                displayContainer.classList.add('hidden');
-                glows.classList.add('hidden');
                 videoElement.classList.remove('hidden');
-                
                 statusText.innerHTML = `<i class="fa-solid fa-circle text-green-500 animate-pulse text-[10px] ml-1"></i> البث متصل الآن (مباشر)`;
+            } else if (appState.display.type === 'embed') {
+                iframeContainer.classList.remove('hidden');
+                iframeElement.src = appState.display.embedUrl;
+                statusText.innerHTML = `<i class="fa-solid fa-circle text-green-500 animate-pulse text-[10px] ml-1"></i> البث المضمن متصل`;
             }
 
-            // تحديث الأزرار
             const buttonsContainer = document.getElementById('user-buttons-container');
             buttonsContainer.innerHTML = '';
             appState.buttons.forEach(btn => {
                 const isPrimary = btn.name.includes('البث المباشر') || btn.name.includes('شات');
-                const btnClass = isPrimary 
+                const btnClass = isPrimary
                     ? "w-full gold-gradient text-black font-bold py-3.5 rounded-xl flex items-center justify-between px-6 shadow-lg shadow-yellow-900/20 btn-hover-effect transition-all"
                     : "w-full bg-black/40 border border-gray-700 hover:border-[#c5a059] text-white font-bold py-3.5 rounded-xl flex items-center justify-between px-6 transition-all btn-hover-effect";
                 buttonsContainer.innerHTML += `
@@ -475,10 +457,9 @@
         }
 
         // ==========================================
-        // وظائف لوحة التحكم (Render Admin View)
+        // لوحة التحكم
         // ==========================================
         function renderAdminView() {
-            // قائمة الأزرار
             const list = document.getElementById('admin-buttons-list');
             list.innerHTML = '';
             appState.buttons.forEach((btn, index) => {
@@ -496,7 +477,6 @@
                 `;
             });
 
-            // البنرات
             const bannersList = document.getElementById('admin-banners-list');
             bannersList.innerHTML = '';
             if(appState.banners.length === 0) bannersList.innerHTML = '<p class="text-gray-500 text-sm col-span-2 text-center py-4">لا توجد بنرات حالياً.</p>';
@@ -511,36 +491,28 @@
                 `;
             });
 
-            // إعدادات الشاشة
             document.getElementById('disp-waiting-text').value = appState.display.waitingText;
             document.getElementById('disp-status-text').value = appState.display.statusText;
+            document.getElementById('embed-url-input').value = appState.display.embedUrl || 'https://almoghani.net/bth-embed';
 
-            // الثيم
             document.getElementById('theme-primary').value = appState.theme.primary;
             document.getElementById('theme-bg').value = appState.theme.bg;
             document.getElementById('theme-card').value = appState.theme.card;
             document.getElementById('theme-font').value = appState.theme.font;
 
-            // حالة البث
-            updateStreamStatus(appState.display.type === 'stream');
+            updateStreamStatus(appState.display.type !== 'waiting');
         }
 
-        // --- إدارة الأزرار ---
+        // دوال مساعدة
         function saveButton() {
             const id = document.getElementById('edit-btn-id').value;
             const name = document.getElementById('btn-name').value;
             const icon = document.getElementById('btn-icon').value || 'fa-solid fa-link';
             const link = document.getElementById('btn-link').value;
             if (!name || !link) return alert('يرجى ملء اسم الزر والرابط');
-            if (id) {
-                const index = appState.buttons.findIndex(b => b.id == id);
-                appState.buttons[index] = { id: Number(id), name, icon, link };
-            } else {
-                appState.buttons.push({ id: Date.now(), name, icon, link });
-            }
-            clearButtonForm();
-            renderAdminView();
-            alert('تم الحفظ بنجاح!');
+            if (id) { const index = appState.buttons.findIndex(b => b.id == id); appState.buttons[index] = { id: Number(id), name, icon, link }; }
+            else { appState.buttons.push({ id: Date.now(), name, icon, link }); }
+            clearButtonForm(); renderAdminView(); alert('تم الحفظ بنجاح!');
         }
         function editButton(index) {
             const btn = appState.buttons[index];
@@ -551,9 +523,7 @@
             document.getElementById('cancel-edit-btn').classList.remove('hidden');
             document.querySelector('#tab-admin-buttons h3').innerText = "تعديل الزر";
         }
-        function deleteButton(index) {
-            if(confirm('هل أنت متأكد من حذف هذا الزر نهائياً؟')) { appState.buttons.splice(index, 1); renderAdminView(); }
-        }
+        function deleteButton(index) { if(confirm('هل أنت متأكد من حذف هذا الزر نهائياً؟')) { appState.buttons.splice(index, 1); renderAdminView(); } }
         function clearButtonForm() {
             document.getElementById('edit-btn-id').value = '';
             document.getElementById('btn-name').value = '';
@@ -562,30 +532,15 @@
             document.getElementById('cancel-edit-btn').classList.add('hidden');
             document.querySelector('#tab-admin-buttons h3').innerText = "إضافة / تعديل زر";
         }
-
-        // --- إدارة شاشة العرض ---
-        function toggleDisplayOptions() { /* يمكن التوسع مستقبلاً */ }
-        function applyDisplaySettings() {
-            appState.display.waitingText = document.getElementById('disp-waiting-text').value;
-            appState.display.statusText = document.getElementById('disp-status-text').value;
-            alert('تم تطبيق إعدادات الشاشة.');
-        }
-
-        // --- إدارة البنرات ---
+        function applyDisplaySettings() { appState.display.waitingText = document.getElementById('disp-waiting-text').value; appState.display.statusText = document.getElementById('disp-status-text').value; alert('تم تطبيق إعدادات الشاشة.'); }
         function addBanner() {
-            const url = document.getElementById('banner-url').value;
-            const link = document.getElementById('banner-link').value;
+            const url = document.getElementById('banner-url').value; const link = document.getElementById('banner-link').value;
             if(!url) return alert('يرجى إدخال رابط الصورة');
             appState.banners.push({ url, link });
-            document.getElementById('banner-url').value = '';
-            document.getElementById('banner-link').value = '';
+            document.getElementById('banner-url').value = ''; document.getElementById('banner-link').value = '';
             renderAdminView();
         }
-        function deleteBanner(index) {
-            if(confirm('حذف هذا البنر؟')) { appState.banners.splice(index, 1); renderAdminView(); }
-        }
-
-        // --- إدارة الثيم ---
+        function deleteBanner(index) { if(confirm('حذف هذا البنر؟')) { appState.banners.splice(index, 1); renderAdminView(); } }
         function updateThemePreview() {
             appState.theme.primary = document.getElementById('theme-primary').value;
             appState.theme.bg = document.getElementById('theme-bg').value;
@@ -596,31 +551,48 @@
             document.documentElement.style.setProperty('--card-bg', appState.theme.card);
             document.documentElement.style.setProperty('--font-family', appState.theme.font);
         }
-
-        // حفظ الإعدادات
-        function saveSettings() {
+        
+        // حفظ الإعدادات (تم إصلاحها باستقبال e)
+        function saveSettings(e) {
             localStorage.setItem('appState', JSON.stringify(appState));
-            const btn = event.currentTarget;
+            const btn = e.currentTarget; 
+            if(!btn) return; 
+            
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin ml-2"></i> جاري الحفظ...';
+            btn.disabled = true;
+            
             setTimeout(() => {
                 btn.innerHTML = '<i class="fa-solid fa-check ml-2"></i> تم الحفظ بنجاح';
-                btn.classList.replace('gold-gradient', 'bg-green-500');
+                btn.classList.replace('gold-gradient', 'bg-green-500'); 
                 btn.classList.replace('text-black', 'text-white');
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.classList.replace('bg-green-500', 'gold-gradient');
-                    btn.classList.replace('text-white', 'text-black');
+                
+                setTimeout(() => { 
+                    btn.innerHTML = originalText; 
+                    btn.classList.replace('bg-green-500', 'gold-gradient'); 
+                    btn.classList.replace('text-white', 'text-black'); 
+                    btn.disabled = false;
                 }, 2000);
             }, 800);
         }
 
         // التشغيل الأولي
         function init() {
-            const savedState = localStorage.getItem('appState');
-            if(savedState) appState = JSON.parse(savedState);
+            try {
+                const savedState = localStorage.getItem('appState');
+                if(savedState) {
+                    const parsed = JSON.parse(savedState);
+                    // دمج آمن لتجنب أخطاء إذا كانت البيانات القديمة ناقصة
+                    appState = { ...defaultState, ...parsed };
+                    appState.display = { ...defaultState.display, ...parsed.display };
+                    appState.theme = { ...defaultState.theme, ...parsed.theme };
+                }
+            } catch(err) {
+                console.error("خطأ في تحميل البيانات المحفوظة", err);
+            }
             renderUserView();
         }
+        
         window.onload = init;
     </script>
 </body>
