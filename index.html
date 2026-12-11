@@ -26,6 +26,9 @@
     }
   </script>
   <style>
+    /* 🔴 هذا السطر هو الإصلاح: يضمن أن أي عنصر يحمل خاصية hidden يختفي فوراً */
+    [hidden] { display: none !important; }
+
     :root {
       --neon-primary: #00f5d4;
       --neon-secondary: #ff2a85;
@@ -431,7 +434,6 @@
 
   <script>
     (() => {
-      // المفاتيح الأساسية
       const ADMIN_PIN_KEY = 'ls_admin_pin_v1';
       const CHANNEL_PIN_KEY = 'ls_channel_pin_v1';
       const CHANNEL_PIN_ENABLED_KEY = 'ls_channel_pin_enabled_v1';
