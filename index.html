@@ -1,8 +1,3 @@
-إليك الكود الكامل لملف index.html بعد آخر تعديل يتضمن:
- * واجهة زوار داكنة بتأثيرات النيون وتخطيط عربي (RTL) وبطاقة تشغيل تفتح في المتصفح مع الأزرار الإضافية.
- * لوحة أدمن محمية بالرقم السري 2121 مع حفظ الإعدادات محليًا (localStorage) وإغلاق تلقائي عند إعادة التحميل.
- * إضافة أزرار إضافية فوق الأزرار الخمسة وتعديل أسمائها وروابطها لتفتح في نافذة/تبويب جديد.
- * خيارات ألوان نيون متعددة ومنتقيات ألوان مباشرة، بالإضافة إلى تغيير اسم التطبيق وشعار الأيقونة وتعديل النصوص والعناوين.
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -807,11 +802,11 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch {
-          // تجاهل أخطاء المساحة التخزينية إذا وُجدت
+‎          // تجاهل أخطاء المساحة التخزينية إذا وُجدت
         }
       }
 
-      // فتح البث في المتصفح
+‎      // فتح البث في المتصفح
       playButton.addEventListener('click', () => {
         const validUrl = validateHttpUrl(streamUrlInput.value || state.streamUrl);
         if (!validUrl) {
@@ -822,7 +817,7 @@
         setStatus('تم فتح البث في نافذة متصفح جديدة.');
       });
 
-      // نسخ الرابط
+‎      // نسخ الرابط
       copyButton.addEventListener('click', async () => {
         const val = (streamUrlInput.value || '').trim();
         if (!val) {
@@ -839,7 +834,7 @@
         }
       });
 
-      // إدارة قفل وفتح لوحة الأدمن (رقم سري 2121)
+‎      // إدارة قفل وفتح لوحة الأدمن (رقم سري 2121)
       function openAdminPanel() {
         adminPanel.hidden = false;
         if (isAdminUnlocked) {
@@ -895,7 +890,7 @@
         if (e.key === 'Enter') attemptUnlock();
       });
 
-      // قوالب الألوان ومنتقيات الألوان المباشرة
+‎      // قوالب الألوان ومنتقيات الألوان المباشرة
       themePresetsRow.addEventListener('click', (e) => {
         const btn = e.target.closest('.preset-btn');
         if (!btn) return;
@@ -924,7 +919,7 @@
         });
       });
 
-      // تغيير شعار الأيقونة
+‎      // تغيير شعار الأيقونة
       appLogoUrlInput.addEventListener('input', () => {
         state.appLogo = appLogoUrlInput.value.trim();
         renderLogo(logoPreviewThumb, state.appLogo);
@@ -954,7 +949,7 @@
         renderLogo(appMark, '');
       });
 
-      // إضافة زر إضافي جديد
+‎      // إضافة زر إضافي جديد
       addExtraBtn.addEventListener('click', () => {
         state.extraButtons = collectExtraButtonsFromEditor();
         state.extraButtons.push({
@@ -964,7 +959,7 @@
         renderExtraButtonsEditor();
       });
 
-      // حفظ جميع الإعدادات
+‎      // حفظ جميع الإعدادات
       saveAdminBtn.addEventListener('click', () => {
         const enteredUrl = streamUrlInput.value.trim();
         if (enteredUrl && !validateHttpUrl(enteredUrl)) {
@@ -1005,7 +1000,7 @@
         adminSaveMsg.classList.remove('error');
       });
 
-      // استعادة الإعدادات الافتراضية
+‎      // استعادة الإعدادات الافتراضية
       resetTextsBtn.addEventListener('click', () => {
         state = structuredClone(DEFAULTS);
         saveState();
@@ -1015,10 +1010,9 @@
         adminSaveMsg.classList.remove('error');
       });
 
-      // تطبيق الإعدادات عند التحميل
+‎      // تطبيق الإعدادات عند التحميل
       applyAllToPage();
     })();
   </script>
 </body>
 </html>
-
